@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#e9e4de">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzBlMmYzZSIvPgogIDxwYXRoIGQ9Ik0xMyA1SDE5QzIwLjcgNSAyMS4zIDYuNCAyMi4yIDcuNUMyMi45IDguNCAyMy45IDguOSAyNSA4LjlDMjYuMiA4LjkgMjcgOS45IDI3IDExLjJWMjAuOEMyNyAyMi4xIDI2LjIgMjMuMSAyNSAyMy4xQzIzLjkgMjMuMSAyMi45IDIzLjYgMjIuMiAyNC41QzIxLjMgMjUuNiAyMC43IDI3IDE5IDI3SDEzQzExLjMgMjcgMTAuNyAyNS42IDkuOCAyNC41QzkuMSAyMy42IDguMSAyMy4xIDcgMjMuMUM1LjggMjMuMSA1IDIyLjEgNSAyMC44VjExLjJDNSA5LjkgNS44IDguOSA3IDguOUM4LjEgOC45IDkuMSA4LjQgOS44IDcuNUMxMC43IDYuNCAxMS4zIDUgMTMgNVoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2RkYzU5YSIgc3Ryb2tlLXdpZHRoPSIxLjkiLz4KPC9zdmc+Cg==">
+  <title>Preview</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: #e9e4de; color: #242b29; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; min-height: 100svh; margin: 0; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 21rem); text-align: center; }
+    label { display: block; margin-bottom: 12px; font-size: .96rem; }
+    input, button { width: 100%; min-height: 48px; border: 0; border-radius: 0; font: inherit; }
+    .password-field { position: relative; }
+    input { background: #eeeae1; color: inherit; padding: 8px 49px; text-align: center; }
+    input::-ms-reveal { display: none; }
+    button { cursor: pointer; }
+    button[type="submit"] { margin-top: 13px; background: #514531; color: #fff; }
+    button[type="submit"]:hover { background: #302b23; }
+    button:disabled { opacity: .7; cursor: default; }
+    .password-toggle {
+      position: absolute;
+      inset: 0 0 0 auto;
+      display: grid;
+      place-items: center;
+      width: 46px;
+      padding: 0;
+      background: transparent;
+      color: #514531;
+    }
+    .password-toggle:not(:disabled):hover { background: #e4ddd1; }
+    .password-toggle svg { width: 21px; height: 21px; }
+    .password-toggle[aria-pressed="false"] .eye-slash { display: none; }
+    input:focus-visible, button:focus-visible { outline: 2px solid #745b3d; outline-offset: 3px; }
+    .password-toggle:focus-visible { outline-offset: -3px; }
+    input[aria-invalid="true"] { outline-color: #853c34; }
+    .message { margin: 14px 0 0; color: #853c34; font-size: .88rem; line-height: 1.5; }
+    .message.busy { color: #705e4b; font-variant-numeric: tabular-nums; }
+    .message:empty { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <form id="review-lock" autocomplete="off" method="post">
+      <label for="review-password">Password</label>
+      <div class="password-field">
+        <input id="review-password" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="review-message">
+        <button type="button" class="password-toggle" id="review-visibility" aria-label="Show password" aria-controls="review-password" aria-pressed="false" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M2.2 12s3.5-5.5 9.8-5.5S21.8 12 21.8 12s-3.5 5.5-9.8 5.5S2.2 12 2.2 12Z"/>
+            <circle cx="12" cy="12" r="2.5"/>
+            <path class="eye-slash" d="m4 20 16-16"/>
+          </svg>
+        </button>
+      </div>
+      <button type="submit" disabled>Continue</button>
+      <p class="message" id="review-message" role="status" aria-live="polite"></p>
+    </form>
+    <noscript><p class="message">Enable JavaScript and try again.</p></noscript>
+  </main>
+
+  <script>(() => {
+  "use strict";
+
+  const form = document.getElementById("review-lock");
+  const field = document.getElementById("review-password");
+  const button = form.querySelector('button[type="submit"]');
+  const visibility = document.getElementById("review-visibility");
+  const message = document.getElementById("review-message");
+  const requestedLanguage = new URLSearchParams(location.search).get("lang");
+  const traditional = requestedLanguage === "zh-HK";
+  const simplified = requestedLanguage === "zh-CN";
+  const gateCopy = (english, hongKong, mainland) => traditional ? hongKong : simplified ? mainland : english;
+  if (traditional || simplified) {
+    document.documentElement.lang = requestedLanguage;
+    document.querySelector('label[for="review-password"]').textContent = gateCopy("", "密碼", "密码");
+    button.textContent = gateCopy("", "繼續", "继续");
+  }
+  const cryptoApi = window.crypto?.subtle;
+  const rounds = /* PBKDF2_ROUNDS */ 600_000;
+  const saltSize = 16;
+  const ivSize = 12;
+  const tagSize = 16;
+
+  const entryRestoration = history.scrollRestoration;
+  history.scrollRestoration = "manual";
+
+
+  if (!cryptoApi || typeof DecompressionStream !== "function") {
+    message.textContent = gateCopy("Open this HTTPS page in a current browser to view the review.",
+      "請以最新版本的瀏覽器開啟此 HTTPS 頁面。", "请使用最新版本的浏览器打开此 HTTPS 页面。");
+    return;
+  }
+
+  const parts = [{"name":"board-abef665c4306-1.bin","size":17842920},{"name":"board-abef665c4306-2.bin","size":17842920}];
+  let task = null;
+  const getPackage = () => {
+    if (task) return task;
+    const total = parts.reduce((n,p) => n + p.size, 0);
+    let received = 0;
+    message.classList.add('busy');
+    const report = () => {
+      message.textContent = gateCopy('Loading preview', '載入預覽', '载入预览') + '  ' + Math.floor(100 * received / total) + '%';
+    };
+    report();
+    const bytes = new Uint8Array(total);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 180000);
+    task = Promise.all(parts.map(async (item,index) => {
+      const result = await fetch(item.name,{signal:controller.signal,credentials:'omit'});
+      if (!result.ok) throw Error('Download failed');
+      const start = parts.slice(0,index).reduce((n,p)=>n+p.size,0);
+      const reader = result.body.getReader();
+      let offset = 0;
+      while(true){
+        const {done,value} = await reader.read();
+        if (done) break;
+        if (offset + value.length > item.size) throw Error('Unexpected data');
+        bytes.set(value,start+offset);
+        offset+=value.length;
+        received+=value.length;
+        report();
+      }
+      if (offset !== item.size) throw Error('Incomplete download');
+    })).then(() => bytes).catch(err=>{ controller.abort();throw err }).finally(() => {
+      clearTimeout(timer);message.classList.remove('busy')
+    });
+    return task;
+  };
+
+  button.disabled = false;
+  visibility.disabled = false;
+
+  const visibilityLabel = gateCopy("Show password", "顯示密碼", "显示密码");
+  visibility.setAttribute("aria-label", visibilityLabel);
+
+  function setPasswordVisible(visible) {
+    field.type = visible ? "text" : "password";
+    visibility.setAttribute("aria-pressed", String(visible));
+  }
+
+  visibility.addEventListener("pointerdown", event => {
+    if (document.activeElement === field) event.preventDefault();
+  });
+  visibility.addEventListener("click", () => {
+    const {selectionStart, selectionEnd, selectionDirection} = field;
+    setPasswordVisible(field.type === "password");
+    if (selectionStart !== null && selectionEnd !== null) {
+      field.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+    }
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (button.disabled || !field.value) return;
+
+    const passwordBytes = new TextEncoder().encode(field.value);
+    field.value = "";
+    setPasswordVisible(false);
+    field.removeAttribute("aria-invalid");
+    field.disabled = true;
+    button.disabled = true;
+    visibility.disabled = true;
+    form.setAttribute("aria-busy", "true");
+    message.textContent = gateCopy("Opening the review.", "正在載入預覽。", "正在加载预览。");
+
+    let page, downloaded=false;
+    try {
+      const bytesForReview=await getPackage();
+      downloaded=true;
+      const salt=bytesForReview.subarray(0,saltSize),iv=bytesForReview.subarray(saltSize,saltSize+ivSize),ciphertext=bytesForReview.subarray(saltSize+ivSize);
+      message.textContent=gateCopy("Opening the review.", "正在開啟預覽。", "正在打开预览。");
+      const seed = await cryptoApi.importKey("raw", passwordBytes, "PBKDF2", false, ["deriveKey"]);
+      const key = await cryptoApi.deriveKey(
+        {name: "PBKDF2", salt, iterations: rounds, hash: "SHA-256"},
+        seed, {name: "AES-GCM", length: 256}, false, ["decrypt"]
+      );
+      const bytes = await cryptoApi.decrypt({name: "AES-GCM", iv}, key, ciphertext);
+      const expanded = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      page = await new Response(expanded).text();
+    } catch {
+      message.textContent = gateCopy("Could not open the review. Check the password and try again.",
+        "未能開啟預覽。請核對密碼後再試。", "无法打开预览。请核对密码后重试。");
+      if (!downloaded) { task=null; message.textContent=gateCopy("Download interrupted. Please try again.", "下載中斷，請再試一次。", "下载中断，请重试。"); } else field.setAttribute("aria-invalid", "true");
+    } finally {
+      passwordBytes.fill(0);
+      form.removeAttribute("aria-busy");
+      field.disabled = false;
+      button.disabled = false;
+      visibility.disabled = false;
+    }
+    if (!page) {
+      field.focus();
+      return;
+    }
+
+    if (window.location.hash) {
+      history.replaceState(history.state, "", window.location.pathname + window.location.search);
+    }
+    window.scrollTo({top: 0, left: 0, behavior: "instant"});
+    document.open();
+    document.write(page);
+    document.close();
+    const notice = document.querySelector("#notice[open]");
+    const restoreHistoryScroll = () => { history.scrollRestoration = entryRestoration; };
+    if (notice) notice.addEventListener("close", restoreHistoryScroll, {once: true});
+    else restoreHistoryScroll();
+  });
+})();
+</script>
+</body>
+</html>
